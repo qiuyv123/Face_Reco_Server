@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人脸识别门禁管理系统</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+    <style>
+        body { margin: 0; background-color: #f0f2f5; font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; }
+        .header { background-color: #fff; padding: 0 20px; height: 60px; line-height: 60px; box-shadow: 0 1px 4px rgba(0,21,41,.08); display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 20px; font-weight: bold; color: #409EFF; }
+        .main-container { display: flex; height: calc(100vh - 60px); }
+        .sidebar { width: 200px; background-color: #fff; border-right: 1px solid #e6e6e6; }
+        .content { flex: 1; padding: 20px; overflow-y: auto; }
+        .card { background: #fff; padding: 20px; border-radius: 4px; box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1); }
+        .table-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <div class="logo">📷 FaceAccess 管理系统</div>
+            <div>管理员</div>
+        </div>
+
+        <div class="main-container">
+            <div class="sidebar">
+                <el-menu default-active="1" @select="handleMenuSelect">
+                    <el-menu-item index="1">
+                        <span>👤 用户管理</span>
+                    </el-menu-item>
+                    <el-menu-item index="2">
+                        <span>📝 通行记录</span>
+                    </el-menu-item>
+                </el-menu>
+            </div>
+
+            <div class="content">
+                
+                <div v-if="activeIndex === '1'">
+    <div class="table-header">
+        <h3>人员库管理</h3>
+        <el-button type="primary" @click="showAddUserDialog = true">
+            <el-icon><Plus /></el-icon> 新增人员
+        </el-button>
+    </div>
+
+    <el-row :gutter="20">
+        <el-col :span="6" v-for="user in users" :key="user.id" style="margin-bottom: 20px;">
+            <el-card :body-style="{ padding: '0px' }" shadow="hover">
+                <div style="height: 200px; overflow: hidden; display: flex; justify-content: center; align-items: center; background: #f5f7fa;">
+                    <img :src="'http://127.0.0.1:8000' + user.photo_url" style="width: 100%; height: 100%; object-fit: cover; display: block;"/>
+                </div>
+                <div style="padding: 14px;">
+                    <div style="font-weight: bold; font-size: 16px;">{{ user.name }}</div>
+                    <div style="color: #999; font-size: 12px; margin-top: 5px;">ID: {{ user.id }}</div>
+                    <div style="margin-top: 10px; display: flex; justify-content: space-between;">
+                        <el-tag size="small" type="success">正常</el-tag>
+                        <el-button type="text" style="padding: 0; color: #f56c6c">删除</el-button>
+                    </div>
+                </div>
+            </el-card>
+        </el-col>
+    </el-row>
+</div>
+
+<div v-if="activeIndex === '2'" class="card">
+    <h3>实时通行记录</h3>
+    <el-table :data="records" style="width: 100%" stripe>
+        <el-table-column prop="timestamp" label="时间" width="180">
+            <template #default="scope">
+                {{ new Date(scope.row.timestamp).toLocaleString() }}
+            </template>
+        </el-table-column>
+        <el-table-column prop="camera_name" label="摄像头名称"></el-table-column>
+        <el-table-column prop="camera_id" label="设备ID" width="100"></el-table-column>
+        <el-table-column prop="owner_id" label="用户ID" width="80"></el-table-column>
+        <el-table-column prop="status" label="识别状态">
+            <template #default="scope">
+                <el-tag :type="scope.row.status === 'success' ? 'success' : 'danger'">
+                    {{ scope.row.status }}
+                </el-tag>
+            </template>
+        </el-table-column>
+    </el-table>
+</div>
+
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/element-plus"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+
+    <script>
+        const { createApp, ref, reactive, onMounted } = Vue;
+
+        const app = createApp({
+            setup() {
+                // 状态变量
+                const activeIndex = ref('1'); // 当前显示的页面
+                const users = ref([]);        // 用户列表数据
+                const records = ref([]);      // 记录列表数据
+                const showAddUserDialog = ref(false); // 是否显示弹窗
+                
+                // 新用户表单数据
+                const newUserForm = reactive({
+                    email: '',
+                    password: ''
+                });
+
+                // 切换菜单
+                const handleMenuSelect = (index) => {
+                    activeIndex.value = index;
+                    if (index === '1') fetchUsers();
+                    if (index === '2') fetchRecords();
+                };
+
+                // === 核心逻辑：前后端通信 ===
+
+                // 1. 获取所有用户 (实际上你的API目前是查单个，我们需要假设你有一个查列表的接口，
+                //    或者你可以循环查，这里为了演示，我假设你之后会加一个 user list 接口，
+                //    如果没有，暂时只能用 id=1 测试)
+                const fetchUsers = async () => {
+                    try {
+                        // 注意：原代码没有"获取所有用户"接口，这里暂时演示获取ID为1的用户
+                        // 你应该在后端加一个 @app.get("/users/") 的接口
+                        // 这里先模拟获取 ID 1 到 5
+                        const tempUsers = [];
+                        for(let i=1; i<=3; i++) {
+                            try {
+                                const res = await axios.get(`/users/${i}`);
+                                tempUsers.push(res.data);
+                            } catch(e) {}
+                        }
+                        users.value = tempUsers;
+                    } catch (error) {
+                        console.error(error);
+                    }
+                };
+
+                // 2. 创建用户
+                const createUser = async () => {
+                    try {
+                        // 发送 POST 请求给 FastAPI
+                        await axios.post('/users/', {
+                            email: newUserForm.email,
+                            password: newUserForm.password
+                        });
+                        ElementPlus.ElMessage.success('用户创建成功！');
+                        showAddUserDialog.value = false;
+                        fetchUsers(); // 刷新列表
+                        // 清空表单
+                        newUserForm.email = '';
+                        newUserForm.password = '';
+                    } catch (error) {
+                        ElementPlus.ElMessage.error('创建失败: ' + error.message);
+                    }
+                };
+
+                // 3. 获取通行记录
+                const fetchRecords = async () => {
+                    try {
+                        const res = await axios.get('/pass_records/?skip=0&limit=100');
+                        records.value = res.data;
+                    } catch (error) {
+                        ElementPlus.ElMessage.error('获取记录失败');
+                    }
+                };
+
+                // 页面加载时执行
+                onMounted(() => {
+                    fetchUsers();
+                });
+
+                return {
+                    activeIndex,
+                    users,
+                    records,
+                    handleMenuSelect,
+                    showAddUserDialog,
+                    newUserForm,
+                    createUser,
+                    fetchRecords
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>
