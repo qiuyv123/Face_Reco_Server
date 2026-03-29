@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人脸识别通行管理系统</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        /* 登录页面样式 */
+        .login-page {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-page.active {
+            display: flex;
+        }
+        .login-card {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+        }
+        .login-card h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--text-primary);
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .login-logo i {
+            font-size: 48px;
+            color: var(--primary-color);
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-face-viewfinder"></i>
+                <span>FaceRecog</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-page="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span>数据概览</span>
+                </a>
+                <a href="#" class="nav-item" data-page="users">
+                    <i class="fas fa-users"></i>
+                    <span>用户管理</span>
+                </a>
+                <a href="#" class="nav-item" data-page="records">
+                    <i class="fas fa-history"></i>
+                    <span>通行记录</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <span class="status-dot"></span>
+                    <span>系统运行中</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部导航栏 -->
+            <header class="top-bar">
+                <div class="page-title">
+                    <h1 id="pageTitle">数据概览</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="icon-btn" id="refreshBtn" title="刷新">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <div class="time-display" id="timeDisplay"></div>
+                </div>
+            </header>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 数据概览页面 -->
+                <div id="dashboardPage" class="page active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon users">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="totalUsers">0</span>
+                                <span class="stat-label">注册用户</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon records">
+                                <i class="fas fa-history"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="totalRecords">0</span>
+                                <span class="stat-label">通行记录</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon today">
+                                <i class="fas fa-calendar-day"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="todayRecords">0</span>
+                                <span class="stat-label">今日通行</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon success">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="successRate">100%</span>
+                                <span class="stat-label">识别成功率</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-charts">
+                        <div class="chart-card">
+                            <h3><i class="fas fa-chart-bar"></i> 最近通行记录</h3>
+                            <div class="recent-records" id="recentRecords">
+                                <div class="loading">加载中...</div>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <h3><i class="fas fa-user-plus"></i> 最近注册用户</h3>
+                            <div class="recent-users" id="recentUsers">
+                                <div class="loading">加载中...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户管理页面 -->
+                <div id="usersPage" class="page">
+                    <div class="page-actions">
+                        <button class="btn btn-primary" id="addUserBtn">
+                            <i class="fas fa-plus"></i>
+                            添加用户
+                        </button>
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="userSearch" placeholder="搜索用户...">
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>姓名</th>
+                                    <th>特征向量</th>
+                                    <th>创建时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr class="loading-row">
+                                    <td colspan="5">
+                                        <div class="loading-spinner">
+                                            <i class="fas fa-spinner fa-spin"></i>
+                                            加载中...
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 通行记录页面 -->
+                <div id="recordsPage" class="page">
+                    <div class="page-actions">
+                        <button class="btn btn-primary" id="addRecordBtn">
+                            <i class="fas fa-plus"></i>
+                            添加记录
+                        </button>
+                        <button class="btn btn-secondary" id="exportBtn">
+                            <i class="fas fa-download"></i>
+                            导出数据
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>用户 ID</th>
+                                    <th>位置</th>
+                                    <th>时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsTableBody">
+                                <tr class="loading-row">
+                                    <td colspan="5">
+                                        <div class="loading-spinner">
+                                            <i class="fas fa-spinner fa-spin"></i>
+                                            加载中...
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 添加/编辑用户模态框 -->
+    <div class="modal" id="userModal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="userModalTitle">添加用户</h2>
+                <button class="modal-close" id="closeUserModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="userForm">
+                <input type="hidden" id="userId">
+                <div class="form-group">
+                    <label for="userName">姓名</label>
+                    <input type="text" id="userName" required placeholder="请输入姓名">
+                </div>
+                <div class="form-group">
+                    <label for="userFeature">特征向量 (JSON 格式)</label>
+                    <textarea id="userFeature" rows="4" placeholder='例如：[0.1, 0.2, 0.3, ...]'></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelUserBtn">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 添加通行记录模态框 -->
+    <div class="modal" id="recordModal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>添加通行记录</h2>
+                <button class="modal-close" id="closeRecordModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="recordForm">
+                <div class="form-group">
+                    <label for="recordUserId">用户 ID</label>
+                    <input type="number" id="recordUserId" required placeholder="请输入用户 ID">
+                </div>
+                <div class="form-group">
+                    <label for="recordLocation">位置</label>
+                    <input type="text" id="recordLocation" required placeholder="请输入位置">
+                </div>
+                <div class="form-group">
+                    <label for="recordTimestamp">时间</label>
+                    <input type="datetime-local" id="recordTimestamp" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelRecordBtn">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 登录页面 -->
+    <div class="login-page" id="loginPage">
+        <div class="login-card">
+            <div class="login-logo">
+                <i class="fas fa-face-viewfinder"></i>
+            </div>
+            <h2>管理员登录</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginUsername">用户名</label>
+                    <input type="text" id="loginUsername" required placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">密码</label>
+                    <input type="password" id="loginPassword" required placeholder="请输入密码">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        <i class="fas fa-sign-in-alt"></i> 登录
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 提示消息 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
